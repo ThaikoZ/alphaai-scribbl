@@ -349,11 +349,11 @@ const actions = {
 const HOLD_MS = 1000
 let hold = null
 
-function startHold(btn) {
+function startHold(btn, touch = false) {
   if (hold) return
   const id = btn.closest('.rec')?.dataset.id ?? state.openId
   btn.classList.add('holding')
-  hold = { btn, timer: setTimeout(() => {
+  hold = { btn, touch, timer: setTimeout(() => {
     endHold(false)
     const s = state.sessions.find(x => x.id === id)
     if (s && btn.isConnected) actions.remove(s)
@@ -384,11 +384,14 @@ function hint(btn) {
 
 document.addEventListener('pointerdown', e => {
   const btn = e.target.closest('[data-hold]')
-  if (btn && e.button === 0 && !e.ctrlKey) startHold(btn)
+  if (btn && e.button === 0 && !e.ctrlKey) startHold(btn, e.pointerType === 'touch')
 })
 document.addEventListener('pointerup', () => endHold(true))
 document.addEventListener('pointercancel', () => endHold(false))
-document.addEventListener('contextmenu', () => endHold(false))
+document.addEventListener('contextmenu', e => {
+  if (hold?.touch) e.preventDefault()
+  else endHold(false)
+})
 addEventListener('blur', () => endHold(false))
 document.addEventListener('pointerout', e => {
   if (hold && e.target.closest('[data-hold]') === hold.btn && !hold.btn.contains(e.relatedTarget)) endHold(false)
