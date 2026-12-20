@@ -1,6 +1,6 @@
 # Privacy Policy - AlphaAi Scribbl
 
-Last updated: 2026-12-13
+Last updated: 2026-12-21
 
 AlphaAi Scribbl is a browser extension that saves transcripts of Google Meet and Microsoft Teams calls from the captions they display.
 
@@ -12,7 +12,7 @@ When you press Start during a Google Meet or Microsoft Teams call, the extension
 - the caption text,
 - the time offset from the start of the session.
 
-It also stores the session title, the meeting code, start and end times, and your settings (automatic download on/off and the download folder name).
+It also stores the session title, the meeting code (Google Meet) or meeting name (Microsoft Teams), start and end times, your settings (automatic download on/off and the download folder name) and the number of new transcripts you have not opened yet.
 
 ## Where the data is stored
 
@@ -24,11 +24,11 @@ All data is stored locally in your browser (IndexedDB and `chrome.storage`) on y
 - It does not use analytics, tracking or advertising.
 - It does not sell, share or transfer your data to anyone.
 - It does not record audio or video.
-- It does not read any website other than `meet.google.com`.
+- It does not run on or read any website other than Google Meet (`meet.google.com`) and Microsoft Teams (`teams.cloud.microsoft`, `teams.microsoft.com`).
 
 ## Deleting your data
 
-You can delete any transcript from the extension's transcript list. Uninstalling the extension removes all stored data from your browser.
+You can delete any transcript from the extension's transcript list or its preview (hold the delete button for one second). Uninstalling the extension removes all stored data from your browser. Files you have downloaded stay in your Downloads folder until you delete them.
 
 ## Your responsibility
 

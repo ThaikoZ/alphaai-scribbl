@@ -2,7 +2,7 @@
 
 Rozszerzenie Chrome (Manifest V3) do Google Meet i Microsoft Teams (wersja webowa, `teams.cloud.microsoft`). Cel nadrzędny: **zdobyć pełny transkrypt spotkania**, żeby potem móc z nim zrobić cokolwiek (podsumowanie przez LLM, notatki, zadania, wyszukiwanie). Jedynym źródłem są napisy na żywo pokazywane przez Meet albo Teams. Nagrywanie audio (MP3, RNNoise, przechwytywanie WebRTC Meet) było zbudowane i świadomie usunięte w wersji 0.4.0: nie wracamy do niego bez wyraźnej decyzji. Rozważania są w `docs/thinkbook-001.md`.
 
-Narzędzie jest do użytku własnego, nie do publikacji w Chrome Web Store.
+Rozszerzenie jest publikowane w Chrome Web Store. Teksty wpisu, uzasadnienia uprawnień i zrzuty ekranu są w `docs/store/`, paczkę buduje polecenie z sekcji „Packaging” w `README.md`. Ikona to wariant J „Pętelki” z makiety „Ikona aplikacji: od nazwy Scribbl”.
 
 ## Cele
 
