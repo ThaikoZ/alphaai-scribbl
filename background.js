@@ -1,4 +1,4 @@
-import { putSession, updateSession, putLines, purgeAudio } from './db.js'
+import { putSession, updateSession, putLines, purgeAudio, closeOrphans } from './db.js'
 
 const getActive = async () => (await chrome.storage.session.get('active')).active ?? null
 
@@ -59,4 +59,7 @@ chrome.tabs.onRemoved.addListener(async tabId => {
   if ((await getActive())?.tabId === tabId) stop()
 })
 
-chrome.runtime.onInstalled.addListener(() => purgeAudio())
+const closeInterrupted = async () => closeOrphans((await getActive())?.sessionId)
+
+chrome.runtime.onStartup.addListener(closeInterrupted)
+chrome.runtime.onInstalled.addListener(() => purgeAudio().then(closeInterrupted))

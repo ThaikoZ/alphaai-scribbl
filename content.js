@@ -6,6 +6,7 @@ let timers = []
 let seq = 0
 let entries = new WeakMap()
 const dirty = new Map()
+const latest = new Map()
 
 function merge(old, next) {
   if (!old) return next
@@ -14,7 +15,6 @@ function merge(old, next) {
 }
 
 function poll() {
-  platform.ensureCaptions()
   for (const { el, speaker, text: next } of platform.blocks()) {
     let entry = entries.get(el)
     if (!entry || entry.speaker !== speaker) {
@@ -29,11 +29,24 @@ function poll() {
   }
 }
 
+function tick() {
+  platform.ensureCaptions()
+  poll()
+}
+
 async function send() {
   if (!dirty.size) return
+  const { sessionId } = session
   const lines = [...dirty.values()].map(e => ({ ...e }))
   dirty.clear()
-  await chrome.runtime.sendMessage({ type: 'caption-lines', sessionId: session.sessionId, lines })
+  for (const line of lines) latest.set(line.id, line)
+  try {
+    const res = await chrome.runtime.sendMessage({ type: 'caption-lines', sessionId, lines })
+    if (res?.error) throw new Error(res.error)
+  } catch {
+    if (session?.sessionId !== sessionId) return
+    for (const line of lines) if (latest.get(line.id) === line && !dirty.has(line.id)) dirty.set(line.id, line)
+  }
 }
 
 function begin({ sessionId, startedAt }) {
@@ -41,7 +54,9 @@ function begin({ sessionId, startedAt }) {
   session = { sessionId, startedAt }
   platform.reset()
   entries = new WeakMap()
-  timers = [setInterval(poll, POLL_MS), setInterval(send, SEND_MS)]
+  dirty.clear()
+  latest.clear()
+  timers = [setInterval(tick, POLL_MS), setInterval(send, SEND_MS)]
 }
 
 function end() {
@@ -64,6 +79,12 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     })
     return true
   }
+})
+
+addEventListener('pagehide', () => {
+  if (!timers.length) return
+  poll()
+  send()
 })
 
 chrome.runtime.sendMessage({ type: 'captions-hello' }).then(active => active?.sessionId && begin(active))

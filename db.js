@@ -88,3 +88,15 @@ export async function purgeAudio() {
   t.objectStore('audio').clear()
   return done(t)
 }
+
+export async function closeOrphans(activeId) {
+  const t = (await open()).transaction(['sessions', 'lines'], 'readwrite')
+  const sessions = t.objectStore('sessions')
+  const lines = t.objectStore('lines').index('session')
+  for (const s of await result(sessions.getAll())) {
+    if (s.endedAt || s.id === activeId) continue
+    const last = (await result(lines.getAll(s.id))).reduce((max, l) => Math.max(max, l.at), 0)
+    sessions.put({ ...s, endedAt: s.startedAt + last })
+  }
+  return done(t)
+}
