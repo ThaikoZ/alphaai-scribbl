@@ -141,12 +141,12 @@ function recRow(s) {
 
 const ROW_QUICK = `
   <button class="ib sm" data-action="txt" aria-label="Pobierz TXT" title="Pobierz TXT">${icon('download', 18)}</button>
-  <button class="ib sm danger-hover" data-action="rowDelete" aria-label="Usuń transkrypt" title="Usuń">${icon('trash', 18)}</button>`
+  <button class="ib sm hold-ring" data-hold aria-label="Przytrzymaj, aby usunąć transkrypt" title="Przytrzymaj, aby usunąć"><svg class="ring" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14"/><circle class="ring-bar" cx="16" cy="16" r="14"/></svg>${icon('trash', 18)}</button>`
 
 const FLY_ACTIONS = `
-  <button class="ib sm danger-hover" data-action="delete" aria-label="Usuń transkrypt" title="Usuń">${icon('trash', 18)}</button>
+  <button class="btn secondary xs hold-pill" data-hold aria-label="Przytrzymaj, aby usunąć transkrypt" title="Przytrzymaj, aby usunąć"><span class="hold-label">${icon('trash', 16)}Przytrzymaj</span><span class="hold-fill" aria-hidden="true">${icon('trash', 16)}Przytrzymaj</span></button>
   <span class="spacer"></span>
-  <button class="btn secondary xs" data-action="copy">${icon('copy', 16)}Kopiuj tekst</button>
+  <button class="btn secondary xs" data-action="copy">${icon('copy', 16)}<span>Kopiuj tekst</span></button>
   <button class="btn primary xs" data-action="txt">${icon('download', 16)}Pobierz TXT</button>`
 
 function flyHtml(s, lines) {
@@ -175,7 +175,7 @@ function flyHtml(s, lines) {
     ${chips ? `<div class="chips">${chips}</div>` : ''}
     <div class="fly-sep"></div>
     <div class="fly-lines">${body}</div>
-    <div class="fly-actions" id="flyActions">${FLY_ACTIONS}</div>`
+    <div class="fly-actions">${FLY_ACTIONS}</div>`
 }
 
 function markRows() {
@@ -320,38 +320,84 @@ const actions = {
   async copy(s, e) {
     const button = e.target.closest('button')
     await navigator.clipboard.writeText(transcriptText(s, await getLines(s.id)))
-    button.innerHTML = `${icon('check', 16, 2.2)}Skopiowano`
-    setTimeout(() => { button.innerHTML = `${icon('copy', 16)}Kopiuj tekst` }, 2000)
+    clearTimeout(button.timer)
+    button.classList.add('swap', 'copied')
+    button.innerHTML = `${icon('check', 16, 2.2)}<span>Skopiowano</span>`
+    button.timer = setTimeout(() => {
+      button.classList.remove('copied')
+      button.innerHTML = `${icon('copy', 16)}<span>Kopiuj tekst</span>`
+    }, 2000)
   },
   async txt(s) {
     await save(new Blob([transcriptText(s, await getLines(s.id))], { type: 'text/plain' }), fileName(s.title, 'txt'))
   },
-  delete() {
-    $('flyActions').innerHTML = `
-      <p class="note">Usunąć ten transkrypt? Tej operacji nie da się cofnąć.</p>
-      <button class="btn danger xs" data-action="confirmDelete">Usuń</button>
-      <button class="btn text xs" data-action="cancel">Anuluj</button>`
-  },
-  cancel() {
-    $('flyActions').innerHTML = FLY_ACTIONS
-  },
-  rowDelete(s) {
-    const quick = body.querySelector(`.rec[data-id="${s.id}"] .rec-quick`)
-    quick.closest('.rec').classList.add('confirm')
-    quick.innerHTML = `<span class="rec-ask">Usunąć?</span><button class="btn danger xs" data-action="confirmDelete">Usuń</button><button class="btn text xs" data-action="rowCancel">Anuluj</button>`
-  },
-  rowCancel(s) {
-    const quick = body.querySelector(`.rec[data-id="${s.id}"] .rec-quick`)
-    quick.closest('.rec').classList.remove('confirm')
-    quick.innerHTML = ROW_QUICK
-  },
-  async confirmDelete(s) {
+  async remove(s) {
+    const row = body.querySelector(`.rec[data-id="${s.id}"]`)
     if (state.openId === s.id) closeFly()
+    if (row) {
+      row.classList.add('removing')
+      await new Promise(r => setTimeout(r, 220))
+    }
     state.sessions = state.sessions.filter(x => x.id !== s.id)
-    renderFiles()
+    if (state.view === 'files') renderFiles()
     await deleteSession(s.id)
   },
 }
+
+const HOLD_MS = 1000
+let hold = null
+
+function startHold(btn) {
+  if (hold) return
+  btn.classList.add('holding')
+  hold = { btn, timer: setTimeout(() => {
+    const id = btn.closest('.rec')?.dataset.id ?? state.openId
+    endHold(false)
+    const s = state.sessions.find(x => x.id === id)
+    if (s) actions.remove(s)
+  }, HOLD_MS) }
+}
+
+function endHold(early) {
+  if (!hold) return
+  const { btn, timer } = hold
+  hold = null
+  clearTimeout(timer)
+  btn.classList.remove('holding')
+  if (early) hint(btn)
+}
+
+function hint(btn) {
+  restart(btn, 'nudge')
+  const meta = btn.closest('.rec')?.querySelector('.rec-meta')
+  if (!meta) return
+  meta.dataset.text ??= meta.textContent
+  meta.textContent = 'Przytrzymaj, aby usunąć'
+  clearTimeout(meta.timer)
+  meta.timer = setTimeout(() => {
+    meta.textContent = meta.dataset.text
+    delete meta.dataset.text
+  }, 1600)
+}
+
+document.addEventListener('pointerdown', e => {
+  const btn = e.target.closest('[data-hold]')
+  if (btn && e.button === 0) startHold(btn)
+})
+document.addEventListener('pointerup', () => endHold(true))
+document.addEventListener('pointercancel', () => endHold(false))
+document.addEventListener('pointerout', e => {
+  if (hold && e.target.closest('[data-hold]') === hold.btn && !hold.btn.contains(e.relatedTarget)) endHold(false)
+})
+document.addEventListener('keydown', e => {
+  const btn = e.target.closest?.('[data-hold]')
+  if (!btn || (e.key !== ' ' && e.key !== 'Enter')) return
+  e.preventDefault()
+  if (!e.repeat) startHold(btn)
+})
+document.addEventListener('keyup', e => {
+  if (e.key === ' ' || e.key === 'Enter') endHold(true)
+})
 
 toggle.addEventListener('click', async () => {
   state.busy = true
@@ -381,9 +427,9 @@ $('backBtn').addEventListener('click', () => setView('files'))
 body.addEventListener('click', e => {
   const row = e.target.closest('.rec')
   if (!row || row.classList.contains('live')) return
+  if (e.target.closest('[data-hold]')) return
   const btn = e.target.closest('[data-action]')
   if (btn) return actions[btn.dataset.action](state.sessions.find(x => x.id === row.dataset.id), e)
-  if (row.classList.contains('confirm')) return
   if (row.dataset.id === state.openId) closeFly()
   else openFly(row.dataset.id)
 })
