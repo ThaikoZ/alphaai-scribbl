@@ -206,6 +206,7 @@ async function openFly(id) {
 
 function closeFly() {
   if (!state.openId) return
+  endHold(false)
   state.openId = null
   fly.hidden = true
   fly.innerHTML = ''
@@ -298,6 +299,7 @@ async function refreshFiles() {
 }
 
 function setView(view) {
+  endHold(false)
   state.view = state.view === view ? null : view
   if (state.view === 'files' && state.unseen) {
     state.unseen = 0
