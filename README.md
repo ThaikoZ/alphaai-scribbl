@@ -7,7 +7,7 @@ The goal is simple: get a complete, speaker-labelled transcript of a meeting in 
 ## Features
 
 - **Floating bar on Meet and Teams.** Appears after you join a call. Drag it anywhere; it remembers its position.
-- **One-click start and stop.** Start turns the meeting's captions on automatically and begins recording the transcript. The bar shows a live timer while it runs.
+- **One-click start and stop.** Start turns the meeting's captions on automatically and begins recording the transcript. While it runs, the record button shows a small sound wave that moves when new captions arrive; hover it to stop.
 - **Live transcript preview.** See what is being captured, with speaker avatars and timestamps.
 - **Transcript catalog.** Browse past transcripts without leaving the meeting. Click one to open a preview next to the list with:
   - word count, duration and each speaker's share of the conversation,

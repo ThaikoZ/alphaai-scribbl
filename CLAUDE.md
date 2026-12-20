@@ -50,9 +50,9 @@ Eksport transkryptu: `[MM:SS] Mówca: tekst`, jedna wypowiedź w linii, tytuł n
 
 ## Design
 
-Styl z design systemu **Codepark** (artefakt „Codepark”, typ Design System): czarno-biało, Inter Tight, przyciski jako pastylki, kolor tylko jako sygnał (`--live` zielona kropka nagrywania, `--danger` tylko usuwanie i błędy). Tokeny są w `ui.css`.
+Styl z design systemu **Codepark** (artefakt „Codepark”, typ Design System): czarno-biało, Inter Tight, przyciski jako pastylki, kolor tylko jako sygnał (`--danger` czerwony: znak nagrywania w przycisku oraz usuwanie i błędy; `--live` zielona kropka „Na żywo” na liście). Tokeny są w `ui.css`.
 
-Zatwierdzony UX paska to **wariant B** z makiety „Scribbl: plan UX pływającego paska”: uchwyt, szara pastylka (Start / kropka + czas + stop / „Zapisano”), dymek transkryptu, folder transkryptów. Okienka transkryptu na żywo (z awatarami z inicjałami) i listy transkryptów wysuwają się pod paskiem. Pasek ma być prosty: nowe funkcje dodajemy do okienek albo popupu, nie jako kolejne przyciski na pasku.
+Zatwierdzony UX paska to **wariant B** z makiety „Scribbl: plan UX pływającego paska”: pasek jako pełna pastylka z okrągłymi przyciskami w kolejności: uchwyt, folder transkryptów (licznik `+N` nowych, `unseen` w `chrome.storage.local`), dymek transkryptu, na końcu okrągły przycisk nagrywania (makieta „B · Fala dźwięku”). Przycisk: czerwona kropka przed startem; w trakcie czerwone słupki fali, płaskie w ciszy i ruchome, gdy w ostatnich 3 s przyszły napisy (panel słucha wiadomości `caption-lines`); po najechaniu kwadracik stopu; po zatrzymaniu ptaszek przez 5 s. Czasu nagrania pasek nie pokazuje. Okienka transkryptu na żywo (z awatarami z inicjałami) i listy transkryptów wysuwają się pod paskiem. Pasek ma być prosty: nowe funkcje dodajemy do okienek albo popupu, nie jako kolejne przyciski na pasku.
 
 ## Konwencje
 
@@ -64,6 +64,6 @@ Zatwierdzony UX paska to **wariant B** z makiety „Scribbl: plan UX pływające
 ## Weryfikacja zmian
 
 - Składnia: skopiuj pliki `.js` jako `.mjs` i uruchom `node --check`.
-- Pasek nie może się przesuwać przy otwieraniu okienek: `#root` jest przyklejony do rogu ramki (klasy `up`/`right`), a `widget.js` liczy pozycję ramki od tego samego rogu. Szerokość pastylki trzyma `min-width`.
+- Pasek nie może się przesuwać przy otwieraniu okienek: `#root` jest przyklejony do rogu ramki (klasy `up`/`right`), a `widget.js` liczy pozycję ramki od tego samego rogu. Przycisk nagrywania ma stałe 40 px, więc pasek nie zmienia szerokości między stanami.
 - Wygląd panelu: serwer HTTP z kopią plików, stub `window.chrome`, przykładowe dane w IndexedDB i zrzuty przez `playwright-core` z Chromium z cache Playwrighta (`~/Library/Caches/ms-playwright`).
 - Na koniec zawsze prawdziwe spotkanie w Meet i w Teams (w Teams wystarczy Kalendarz > Spotkaj się teraz): start, sprawdzenie, czy napisy włączyły się same, kilka wypowiedzi, stop, pobranie TXT.

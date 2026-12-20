@@ -17,7 +17,8 @@ const stored = await chrome.storage.local.get(['unseen', 'settings'])
 const settings = { autoDownload: false, folder: 'Scribbl', ...stored.settings }
 const state = {
   active: (await chrome.storage.session.get('active')).active ?? null,
-  unseen: stored.unseen ?? false,
+  unseen: Number(stored.unseen ?? 0),
+  heardAt: 0,
   view: null,
   lines: [],
   sessions: [],
@@ -48,9 +49,9 @@ document.body.innerHTML = `
   <div id="root">
     <div class="bar shadow" id="bar">
       ${widget ? `<button class="grip" id="grip" aria-label="Przeciągnij, aby przesunąć" title="Przeciągnij, aby przesunąć">${GRIP}</button>` : ''}
-      <button class="toggle" id="toggle"></button>
+      <button class="ib" id="filesBtn" aria-label="Transkrypty" title="Transkrypty" aria-pressed="false">${icon('folder')}<span class="badge-count" id="badge" hidden></span></button>
       <button class="ib" id="transcriptBtn" aria-label="Transkrypt" title="Transkrypt" aria-pressed="false">${icon('chat')}</button>
-      <button class="ib" id="filesBtn" aria-label="Transkrypty" title="Transkrypty" aria-pressed="false">${icon('folder')}<span class="badge-dot" id="badge" hidden></span></button>
+      <button class="toggle" id="toggle"></button>
     </div>
     <div class="alert pop shadow" id="alert" role="status" hidden></div>
     <div class="panels">
@@ -77,13 +78,15 @@ function renderToggle() {
   if (toggle.dataset.kind !== kind) {
     toggle.dataset.kind = kind
     toggle.innerHTML = kind === 'live'
-      ? '<span class="dot"></span><span class="time"></span><span class="stop"></span>'
+      ? '<span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="stop"></span>'
       : kind === 'saved'
-        ? `${icon('check', 16, 2.2)}<span>Zapisano</span>`
-        : '<span class="dot"></span><span>Start</span>'
-    toggle.setAttribute('aria-label', a ? 'Zatrzymaj zapis transkryptu' : 'Rozpocznij zapis transkryptu')
+        ? icon('check', 18, 2.4)
+        : '<span class="rec-dot"></span>'
+    const label = a ? 'Zatrzymaj zapis transkryptu' : kind === 'saved' ? 'Zapisano. Rozpocznij nowy zapis transkryptu' : 'Rozpocznij zapis transkryptu'
+    toggle.setAttribute('aria-label', label)
+    toggle.title = a ? 'Zatrzymaj zapis' : kind === 'saved' ? 'Zapisano' : 'Rozpocznij zapis'
   }
-  if (a) toggle.querySelector('.time').textContent = clock(Date.now() - a.startedAt)
+  toggle.classList.toggle('speaking', !!a && Date.now() - state.heardAt < 3000)
   toggle.disabled = state.busy || (!a && !onCall)
   toggle.classList.toggle('busy', state.busy)
 }
@@ -96,6 +99,8 @@ function renderBar() {
   $('transcriptBtn').setAttribute('aria-pressed', state.view === 'transcript')
   $('filesBtn').setAttribute('aria-pressed', state.view === 'files')
   $('badge').hidden = !state.unseen
+  $('badge').textContent = `+${state.unseen}`
+  $('filesBtn').setAttribute('aria-label', state.unseen ? `Transkrypty, nowe: ${state.unseen}` : 'Transkrypty')
 
   const alert = $('alert')
   const info = !a && !onCall ? 'Otwórz spotkanie w Google Meet albo Microsoft Teams, żeby zapisać transkrypt.' : ''
@@ -282,8 +287,8 @@ async function refreshFiles() {
 function setView(view) {
   state.view = state.view === view ? null : view
   if (state.view === 'files' && state.unseen) {
-    state.unseen = false
-    chrome.storage.local.set({ unseen: false })
+    state.unseen = 0
+    chrome.storage.local.set({ unseen: 0 })
   }
   if (state.view === 'transcript') delete body.dataset.key
   render()
@@ -429,8 +434,8 @@ chrome.storage.onChanged.addListener((changes, area) => {
   state.busy = false
   if (prev && !state.active) {
     state.saved = true
-    state.unseen = true
-    chrome.storage.local.set({ unseen: true })
+    state.unseen += 1
+    chrome.storage.local.set({ unseen: state.unseen })
     if (settings.autoDownload && widget && prev.tabId === tabId) autoDownload(prev.sessionId)
     if (state.view === 'transcript') state.view = null
     clearTimeout(savedTimer)
@@ -442,6 +447,13 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (state.active) state.lines = []
   render()
   if (state.view === 'files') refreshFiles()
+})
+
+chrome.runtime.onMessage.addListener(msg => {
+  if (msg.type === 'caption-lines' && msg.sessionId === state.active?.sessionId) {
+    state.heardAt = Date.now()
+    renderToggle()
+  }
 })
 
 setInterval(() => {
