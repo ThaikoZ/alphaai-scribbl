@@ -1,15 +1,16 @@
 import { listSessions, getLines, updateSession, deleteSession } from './db.js'
 import { icon } from './icons.js'
 
-const MEET = 'https://meet.google.com'
+const CALL_SITES = ['https://meet.google.com/', 'https://teams.cloud.microsoft/', 'https://teams.microsoft.com/']
 const widget = document.body.dataset.mode === 'widget'
+const HOST = widget ? location.ancestorOrigins[0] : null
 
 let tabId = Number(new URLSearchParams(location.search).get('tab')) || null
-let onMeet = widget
+let onCall = widget
 if (!widget) {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
   tabId = tab?.id ?? null
-  onMeet = !!tab?.url?.startsWith(`${MEET}/`)
+  onCall = CALL_SITES.some(site => tab?.url?.startsWith(site))
 }
 
 const stored = await chrome.storage.local.get(['unseen', 'settings'])
@@ -83,7 +84,7 @@ function renderToggle() {
     toggle.setAttribute('aria-label', a ? 'Zatrzymaj zapis transkryptu' : 'Rozpocznij zapis transkryptu')
   }
   if (a) toggle.querySelector('.time').textContent = clock(Date.now() - a.startedAt)
-  toggle.disabled = state.busy || (!a && !onMeet)
+  toggle.disabled = state.busy || (!a && !onCall)
   toggle.classList.toggle('busy', state.busy)
 }
 
@@ -97,7 +98,7 @@ function renderBar() {
   $('badge').hidden = !state.unseen
 
   const alert = $('alert')
-  const info = !a && !onMeet ? 'Otwórz spotkanie w Google Meet, żeby zapisać transkrypt.' : ''
+  const info = !a && !onCall ? 'Otwórz spotkanie w Google Meet albo Microsoft Teams, żeby zapisać transkrypt.' : ''
   const message = state.error || info
   alert.hidden = !message
   alert.className = `alert pop shadow ${state.error ? 'error' : 'info'}`
@@ -114,7 +115,7 @@ function renderLines() {
       <span class="av ${isMe(l.speaker) ? 'me' : ''}" aria-hidden="true">${esc(initials(l.speaker))}</span>
       <div class="line-main"><div class="line-head"><b>${esc(l.speaker)}</b><span>${clock(l.at)}</span></div><p>${esc(l.text)}</p></div>
     </div>`).join('')
-  body.innerHTML = `<div class="lines">${lines || '<p class="hint">Czekam na pierwsze napisy. Włączam je w Meet automatycznie.</p>'}</div><div class="live-note">Na żywo</div>`
+  body.innerHTML = `<div class="lines">${lines || '<p class="hint">Czekam na pierwsze napisy. Włączam je w spotkaniu automatycznie.</p>'}</div><div class="live-note">Na żywo</div>`
   if (atBottom) body.scrollTop = body.scrollHeight
 }
 
@@ -152,7 +153,7 @@ function flyHtml(s, lines) {
         <span class="av ${isMe(l.speaker) ? 'me' : ''}" aria-hidden="true">${esc(initials(l.speaker))}</span>
         <div class="line-main"><div class="line-head"><b>${esc(l.speaker)}</b><span>${clock(l.at)}</span></div><p>${esc(l.text)}</p></div>
       </div>`).join('')}</div>`
-    : '<p class="hint">Transkrypt jest pusty. Meet nie pokazał żadnych napisów.</p>'
+    : '<p class="hint">Transkrypt jest pusty. Spotkanie nie pokazało żadnych napisów.</p>'
   return `
     <span class="notch" aria-hidden="true"></span>
     <div class="fly-head">
@@ -454,7 +455,7 @@ if (widget) {
   const grip = $('grip')
   let drag = null
 
-  const postSize = () => parent.postMessage({ type: 'size', w: root.offsetWidth, h: root.offsetHeight, barW: bar.offsetWidth, barH: bar.offsetHeight }, MEET)
+  const postSize = () => parent.postMessage({ type: 'size', w: root.offsetWidth, h: root.offsetHeight, barW: bar.offsetWidth, barH: bar.offsetHeight }, HOST)
 
   grip.addEventListener('pointerdown', e => {
     if (e.button !== 0) return
@@ -463,19 +464,19 @@ if (widget) {
     grip.classList.add('dragging')
   })
   grip.addEventListener('pointermove', e => {
-    if (drag) parent.postMessage({ type: 'drag', dx: e.screenX - drag.x, dy: e.screenY - drag.y }, MEET)
+    if (drag) parent.postMessage({ type: 'drag', dx: e.screenX - drag.x, dy: e.screenY - drag.y }, HOST)
   })
   const endDrag = () => {
     if (!drag) return
     drag = null
     grip.classList.remove('dragging')
-    parent.postMessage({ type: 'drag-end' }, MEET)
+    parent.postMessage({ type: 'drag-end' }, HOST)
   }
   grip.addEventListener('pointerup', endDrag)
   grip.addEventListener('pointercancel', endDrag)
 
   addEventListener('message', e => {
-    if (e.source !== parent || e.origin !== MEET) return
+    if (e.source !== parent || e.origin !== HOST) return
     if (e.data?.type === 'close' && state.view) setView(state.view)
     if (e.data?.type === 'placement') {
       root.classList.toggle('up', !!e.data.up)

@@ -1,9 +1,5 @@
 (async () => {
-  if (!/^\/[a-z]{3}-[a-z]{4}-[a-z]{3}/.test(location.pathname)) return
-
-  const IN_CALL = /leave call|opuść (rozmowę|połączenie|spotkanie)|zakończ (rozmowę|połączenie)|turn (on|off) captions|(włącz|wyłącz) napisy/i
-  const inCall = () => [...document.querySelectorAll('button[aria-label]')].some(b => IN_CALL.test(b.getAttribute('aria-label')))
-  while (!inCall()) await new Promise(r => setTimeout(r, 1000))
+  while (!platform.inCall()) await new Promise(r => setTimeout(r, 1000))
 
   const { tabId } = await chrome.runtime.sendMessage({ type: 'whoami' })
   const src = chrome.runtime.getURL(`panel.html?tab=${tabId}`)
@@ -55,4 +51,5 @@
 
   document.addEventListener('pointerdown', () => frame.contentWindow?.postMessage({ type: 'close' }, origin), true)
   addEventListener('resize', layout)
+  setInterval(() => { frame.hidden = !platform.inCall() }, 1000)
 })()

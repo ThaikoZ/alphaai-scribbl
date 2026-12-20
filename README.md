@@ -1,13 +1,13 @@
 # AlphaAi Scribbl
 
-A Chrome extension (Manifest V3) that saves a full transcript of every Google Meet call, built from Meet's own live captions. One button to start, everything stored locally in the browser.
+A Chrome extension (Manifest V3) that saves a full transcript of every Google Meet and Microsoft Teams (web) call, built from the platform's own live captions. One button to start, everything stored locally in the browser.
 
 The goal is simple: get a complete, speaker-labelled transcript of a meeting in a plain format that is easy to hand to other tools later (LLM summaries, notes, action items, search).
 
 ## Features
 
-- **Floating bar on Meet.** Appears after you join a call. Drag it anywhere; it remembers its position.
-- **One-click start and stop.** Start turns Meet captions on automatically and begins recording the transcript. The bar shows a live timer while it runs.
+- **Floating bar on Meet and Teams.** Appears after you join a call. Drag it anywhere; it remembers its position.
+- **One-click start and stop.** Start turns the meeting's captions on automatically and begins recording the transcript. The bar shows a live timer while it runs.
 - **Live transcript preview.** See what is being captured, with speaker avatars and timestamps.
 - **Transcript catalog.** Browse past transcripts without leaving the meeting. Click one to open a preview next to the list with:
   - word count, duration and each speaker's share of the conversation,
@@ -19,13 +19,15 @@ The goal is simple: get a complete, speaker-labelled transcript of a meeting in 
 
 ## How it works
 
-Scribbl does not record audio. It reads the captions Meet already renders:
+Scribbl does not record audio. It reads the captions Meet or Teams already renders:
 
-1. On Start, the content script turns on Meet captions (it handles both the old single toggle and the newer captions menu).
+1. On Start, the content script turns on captions: in Meet through the captions button (old single toggle or newer menu), in Teams through More > Language and speech > Show live captions.
 2. Every 500 ms it reads the captions region and merges the text. Meet rewrites captions as people speak and trims long blocks, so overlapping fragments are stitched together.
 3. Lines are sent to the background service worker every second and saved to IndexedDB with the speaker name and time offset.
 
-Caption language is whatever you set in Meet (Settings > Captions); Meet remembers it.
+Caption language is whatever you set in Meet (Settings > Captions) or Teams (caption settings > spoken language); both remember it.
+
+In Teams, switching to another section (Chat, Calendar) during a call removes the call view from the page, so nothing is captured until you go back to the call. The session keeps running and captions come back on automatically.
 
 ### Export format
 
@@ -44,7 +46,7 @@ The extension is not published in the Chrome Web Store. Load it unpacked:
 2. Open `chrome://extensions` (works in Chrome and Chromium-based browsers such as Dia).
 3. Enable **Developer mode**.
 4. Click **Load unpacked** and select the project folder.
-5. Join a Google Meet call. The Scribbl bar appears in the corner.
+5. Join a Google Meet or Microsoft Teams (`teams.cloud.microsoft`) call. The Scribbl bar appears in the corner.
 
 ## Project structure
 
@@ -52,7 +54,8 @@ The extension is not published in the Chrome Web Store. Load it unpacked:
 |---|---|
 | `manifest.json` | MV3 manifest. Permissions: `storage`, `downloads`; host: `meet.google.com` |
 | `background.js` | Service worker: starts and stops sessions, keeps the active session state, saves transcript lines |
-| `content.js` | Turns on Meet captions and reads them |
+| `meet.js`, `teams.js` | Platform adapters: find captions, turn them on, detect the call |
+| `content.js` | Shared caption polling loop |
 | `widget.js` | Injects the floating bar (an extension iframe) after you join a call, handles position and dragging |
 | `panel.html`, `panel.js`, `panel.css` | The bar and its panels; the same code powers the toolbar popup (`popup.html`) |
 | `db.js` | IndexedDB storage for sessions and transcript lines |
@@ -62,8 +65,8 @@ No build step, no bundler, no dependencies: plain ES modules.
 
 ## Limitations
 
-- **Depends on Meet's DOM.** Caption and in-call detection use aria-labels in English and Polish. When Meet changes its markup, those selectors are the first thing to check.
-- **Only as good as Meet captions.** If Meet does not caption something, it is not in the transcript.
+- **Depends on Meet's and Teams' DOM.** Meet detection uses aria-labels in English and Polish, Teams uses `id` and `data-tid` attributes. When either changes its markup, those selectors are the first thing to check.
+- **Only as good as the captions.** If Meet or Teams does not caption something, it is not in the transcript.
 - **UI is in Polish.**
 
 ## License

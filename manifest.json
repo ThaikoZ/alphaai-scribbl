@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "AlphaAi Scribbl",
-  "version": "0.4.0",
-  "description": "Transkrypt spotkań Google Meet z napisów. Jeden przycisk, wszystko zapisane lokalnie.",
+  "version": "0.5.0",
+  "description": "Transkrypt spotkań Google Meet i Microsoft Teams z napisów. Jeden przycisk, wszystko zapisane lokalnie.",
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",
@@ -14,7 +14,9 @@
     "downloads"
   ],
   "host_permissions": [
-    "https://meet.google.com/*"
+    "https://meet.google.com/*",
+    "https://teams.cloud.microsoft/*",
+    "https://teams.microsoft.com/*"
   ],
   "background": {
     "service_worker": "background.js",
@@ -34,6 +36,18 @@
         "https://meet.google.com/*"
       ],
       "js": [
+        "meet.js",
+        "content.js",
+        "widget.js"
+      ]
+    },
+    {
+      "matches": [
+        "https://teams.cloud.microsoft/*",
+        "https://teams.microsoft.com/*"
+      ],
+      "js": [
+        "teams.js",
         "content.js",
         "widget.js"
       ]
@@ -51,7 +65,9 @@
         "fonts/*"
       ],
       "matches": [
-        "https://meet.google.com/*"
+        "https://meet.google.com/*",
+        "https://teams.cloud.microsoft/*",
+        "https://teams.microsoft.com/*"
       ]
     }
   ]

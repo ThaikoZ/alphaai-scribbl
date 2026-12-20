@@ -2,13 +2,13 @@
 
 Last updated: 2026-12-13
 
-AlphaAi Scribbl is a browser extension that saves transcripts of Google Meet calls from the captions Meet displays.
+AlphaAi Scribbl is a browser extension that saves transcripts of Google Meet and Microsoft Teams calls from the captions they display.
 
 ## What data the extension handles
 
-When you press Start during a Google Meet call, the extension reads the captions shown on the page and stores, for each utterance:
+When you press Start during a Google Meet or Microsoft Teams call, the extension reads the captions shown on the page and stores, for each utterance:
 
-- the speaker's name as shown by Meet,
+- the speaker's name as shown by Meet or Teams,
 - the caption text,
 - the time offset from the start of the session.
 

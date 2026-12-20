@@ -2,23 +2,22 @@ import { putSession, updateSession, putLines, purgeAudio } from './db.js'
 
 const getActive = async () => (await chrome.storage.session.get('active')).active ?? null
 
-function defaultTitle(ts, code) {
+function defaultTitle(ts, name, code) {
   const d = new Date(ts)
   const p = n => String(n).padStart(2, '0')
   const date = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
-  return code ? `Meet ${date} (${code})` : `Meet ${date}`
+  return code ? `${name} ${date} (${code})` : `${name} ${date}`
 }
 
 async function start(msg, sender) {
   const tabId = msg.tabId ?? sender.tab.id
-  const { url } = await chrome.tabs.get(tabId)
   if (await getActive()) return { error: 'Nagrywanie już trwa' }
   const pong = await chrome.tabs.sendMessage(tabId, { type: 'ping' }).catch(() => null)
-  if (!pong) return { error: 'Odśwież kartę Meet i spróbuj ponownie' }
+  if (!pong) return { error: 'Odśwież kartę spotkania i spróbuj ponownie' }
 
   const now = Date.now()
-  const meetCode = new URL(url).pathname.split('/')[1] ?? ''
-  const session = { id: crypto.randomUUID(), title: defaultTitle(now, meetCode), meetCode, startedAt: now, endedAt: null, captions: true }
+  const meetCode = pong.meeting
+  const session = { id: crypto.randomUUID(), title: defaultTitle(now, pong.platform, meetCode), meetCode, startedAt: now, endedAt: null, captions: true }
   await putSession(session)
   await chrome.tabs.sendMessage(tabId, { type: 'captions-start', sessionId: session.id, startedAt: now })
 
