@@ -98,8 +98,12 @@ function renderBar() {
   $('transcriptBtn').disabled = !a
   $('transcriptBtn').setAttribute('aria-pressed', state.view === 'transcript')
   $('filesBtn').setAttribute('aria-pressed', state.view === 'files')
-  $('badge').hidden = !state.unseen
-  $('badge').textContent = `+${state.unseen}`
+  const badge = $('badge')
+  if (state.unseen > Number(badge.dataset.count ?? 0) && !badge.hidden) restart(badge, 'bump')
+  badge.dataset.count = state.unseen
+  if (!state.unseen) badge.classList.remove('bump')
+  badge.hidden = !state.unseen
+  badge.textContent = `+${state.unseen}`
   $('filesBtn').setAttribute('aria-label', state.unseen ? `Transkrypty, nowe: ${state.unseen}` : 'Transkrypty')
 
   const alert = $('alert')
@@ -235,8 +239,17 @@ function renderSettings() {
     </div>`
 }
 
+function restart(el, cls) {
+  el.classList.remove(cls)
+  void el.offsetWidth
+  el.classList.add(cls)
+}
+
+let shownView = null
 function renderPanel() {
   $('panel').hidden = !state.view
+  if (state.view && state.view !== shownView) restart($('panel'), 'enter')
+  shownView = state.view
   $('panel').classList.toggle('list', state.view === 'files')
   if (state.view !== 'files') closeFly()
   $('backBtn').hidden = state.view !== 'settings'

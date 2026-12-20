@@ -36,10 +36,15 @@ body[data-mode="popup"] .bar { padding-left: 6px; }
 .toggle.speaking .wave i:nth-child(4) { height: 5px; animation-delay: -.35s; }
 .toggle[data-kind="live"]:hover .wave, .toggle[data-kind="live"]:focus-visible .wave { display: none; }
 .toggle[data-kind="live"]:hover .stop, .toggle[data-kind="live"]:focus-visible .stop { display: block; }
-.toggle[data-kind="live"]:hover .stop { background: var(--danger-hover); }
+.toggle[data-kind="live"]:hover .stop { background: var(--danger-hover); animation: icon-in .2s cubic-bezier(.3, 1.4, .5, 1); }
+.toggle > .rec-dot, .toggle > .wave, .toggle > svg { animation: icon-in .28s cubic-bezier(.3, 1.4, .5, 1); }
+.toggle[data-kind="saved"] { animation: saved-ring .7s ease-out; }
+.toggle[data-kind="saved"] > svg path { stroke-dasharray: 24; stroke-dashoffset: 0; animation: check-draw .35s .08s ease-out backwards; }
 @keyframes wave { 50% { transform: scaleY(.5); } }
 @keyframes busy { 50% { opacity: .35; } }
-@media (prefers-reduced-motion: reduce) { .toggle.speaking .wave i, .toggle.busy > * { animation: none; } }
+@keyframes icon-in { from { opacity: 0; transform: scale(.4); } }
+@keyframes saved-ring { from { box-shadow: 0 0 0 0 rgba(10, 10, 10, .22); } to { box-shadow: 0 0 0 10px rgba(10, 10, 10, 0); } }
+@keyframes check-draw { from { stroke-dashoffset: 24; } }
 
 .dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--field-line-hover); box-shadow: 0 0 0 4px var(--bg); }
 
@@ -50,6 +55,10 @@ body[data-mode="popup"] .bar { padding-left: 6px; }
 .ib.danger-hover:hover { background: var(--danger-surface); color: var(--danger); }
 .badge-count { position: absolute; top: 2px; right: -2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--ink); color: var(--on-inverse); font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--bg); }
 .badge-count[hidden] { display: none; }
+.badge-count { animation: badge-in .32s cubic-bezier(.3, 1.5, .5, 1); }
+.badge-count.bump { animation: badge-bump .32s cubic-bezier(.3, 1.5, .5, 1); }
+@keyframes badge-in { from { opacity: 0; transform: scale(0); } }
+@keyframes badge-bump { 40% { transform: scale(1.25); } }
 
 
 .grip:focus-visible, .toggle:focus-visible, .ib:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
@@ -59,6 +68,14 @@ body[data-mode="popup"] .bar { padding-left: 6px; }
 
 .panel { width: 440px; padding: 6px 8px 12px; display: flex; flex-direction: column; background: var(--bg); border-radius: 16px; }
 .panel[hidden] { display: none; }
+.panel.enter { animation: panel-in .22s cubic-bezier(.2, .8, .2, 1); }
+#root.up .panel.enter { animation-name: panel-in-up; }
+body[data-mode="popup"] .panel.enter { animation: none; }
+@keyframes panel-in { from { opacity: 0; transform: translateY(-8px) scale(.98); } }
+@keyframes panel-in-up { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) {
+  .toggle.speaking .wave i, .toggle.busy > *, .toggle > .rec-dot, .toggle > .wave, .toggle > svg, .toggle[data-kind="saved"], .toggle[data-kind="saved"] > svg path, .toggle[data-kind="live"]:hover .stop, .badge-count, .badge-count.bump, .panel.enter, .fly { animation: none; }
+}
 body[data-mode="popup"] .panel { width: 100%; }
 .panel-head { display: flex; align-items: center; gap: 8px; padding: 6px 4px 8px 10px; }
 .panel-head b { font-size: 14.5px; font-weight: 600; }
