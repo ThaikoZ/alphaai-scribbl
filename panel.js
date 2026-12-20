@@ -124,7 +124,7 @@ function renderLines() {
       <span class="av ${isMe(l.speaker) ? 'me' : ''}" aria-hidden="true">${esc(initials(l.speaker))}</span>
       <div class="line-main"><div class="line-head"><b>${esc(l.speaker)}</b><span>${clock(l.at)}</span></div><p>${esc(l.text)}</p></div>
     </div>`).join('')
-  body.innerHTML = `<div class="lines">${lines || '<p class="hint">Czekam na pierwsze napisy. Włączam je w spotkaniu automatycznie.</p>'}</div><div class="live-note">Na żywo</div>`
+  body.innerHTML = `<div class="lines">${lines || '<p class="hint">Czekam na pierwsze napisy. Włączam je w spotkaniu automatycznie.</p>'}</div><div class="live-note"><span class="badge"><span class="dot"></span>Na żywo</span></div>`
   if (atBottom) body.scrollTop = body.scrollHeight
 }
 
