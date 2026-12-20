@@ -349,12 +349,12 @@ let hold = null
 
 function startHold(btn) {
   if (hold) return
+  const id = btn.closest('.rec')?.dataset.id ?? state.openId
   btn.classList.add('holding')
   hold = { btn, timer: setTimeout(() => {
-    const id = btn.closest('.rec')?.dataset.id ?? state.openId
     endHold(false)
     const s = state.sessions.find(x => x.id === id)
-    if (s) actions.remove(s)
+    if (s && btn.isConnected) actions.remove(s)
   }, HOLD_MS) }
 }
 
@@ -382,10 +382,12 @@ function hint(btn) {
 
 document.addEventListener('pointerdown', e => {
   const btn = e.target.closest('[data-hold]')
-  if (btn && e.button === 0) startHold(btn)
+  if (btn && e.button === 0 && !e.ctrlKey) startHold(btn)
 })
 document.addEventListener('pointerup', () => endHold(true))
 document.addEventListener('pointercancel', () => endHold(false))
+document.addEventListener('contextmenu', () => endHold(false))
+addEventListener('blur', () => endHold(false))
 document.addEventListener('pointerout', e => {
   if (hold && e.target.closest('[data-hold]') === hold.btn && !hold.btn.contains(e.relatedTarget)) endHold(false)
 })
